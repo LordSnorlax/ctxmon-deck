@@ -74,6 +74,10 @@ const badge = (ai) => {
 // Acima disso o contexto está perto de estourar: bichinho "empanturrado" e moldura piscando.
 export const PUFF_PCT = 85;
 const AMBER = '#ffb020';
+const STALE = '#7a7a84';
+
+// Custo da sessão em dólar: "$0.42", "$12.3", "$120".
+export const costLabel = (usd) => `$${usd < 10 ? usd.toFixed(2) : usd < 100 ? usd.toFixed(1) : Math.round(usd)}`;
 
 // Reticências "pensando" (state=working) à esquerda da cabeça: 1, 2, 3, 2 pontos.
 const thinking = (i) => [0, 1, 2].slice(0, [1, 2, 3, 2][i % 4])
@@ -88,13 +92,17 @@ const frame = (color, i) => i % 4 < 2
 
 // Sessão com dado: bichinho animado + barra + % grande. `state` (opcional) vem do hook:
 // working = reticências, waiting = "!" + moldura âmbar. Acima de PUFF_PCT: barriga cheia + moldura do humor.
-export function sessionFrames({ name, pct, ai, state }) {
+// `stale` (parada há tempo): cinza e de olho fechado, sem alertas. `view: 'cost'` troca a % grande pelo custo.
+export function sessionFrames({ name, pct, ai, state, stale = false, view = 'pct', cost = null }) {
   if (pct == null) return idleFrames({ name, note: 'novo', ai });
   const p = Math.max(0, Math.min(100, pct));
-  const mood = MOODS.find((m) => p < m.max);
+  const base = MOODS.find((m) => p < m.max);
+  const mood = stale ? { color: STALE, eyes: 'sleep', motion: 'float' } : base;
   const waiting = state === 'waiting';
   const working = state === 'working' && !waiting;
-  const puffed = p >= PUFF_PCT;
+  const puffed = p >= PUFF_PCT && !stale;
+  const showCost = view === 'cost' && cost != null;
+  const big = showCost ? text(costLabel(cost), SIZE / 2 + 18, 190, 38, '#8fd3ff') : text(`${Math.round(p)}%`, SIZE / 2 + 18, 192, 46, mood.color);
   const motion = MOTIONS[working ? 'float-fast' : mood.motion];
   const frames = motion.frames;
   const delay = waiting || puffed ? Math.min(motion.delay, 30) : motion.delay;
@@ -107,7 +115,7 @@ export function sessionFrames({ name, pct, ai, state }) {
     waiting ? alert() : '',
     `<rect x="14" y="146" width="172" height="10" rx="5" fill="${TRACK}"/>`,
     `<rect x="14" y="146" width="${barW}" height="10" rx="5" fill="${mood.color}"/>`,
-    text(`${Math.round(p)}%`, SIZE / 2 + 18, 192, 46, mood.color),
+    big,
     badge(ai),
     waiting ? frame(AMBER, i) : puffed ? frame(mood.color, i) : '',
   ].join('')));

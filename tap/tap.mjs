@@ -24,6 +24,7 @@ try {
     cwd: input.workspace?.current_dir || input.cwd || '',
     model: input.model?.display_name || '',
     pct: typeof pct === 'number' ? pct : null,
+    cost: typeof input.cost?.total_cost_usd === 'number' ? input.cost.total_cost_usd : null,
     limits: rl ? { five: win(rl.five_hour), seven: win(rl.seven_day) } : null,
     ts: Date.now(),
   };

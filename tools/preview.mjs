@@ -15,11 +15,13 @@ const keys = [
   sessionFrames({ name: 'notes-api', pct: 97, ai: 'claude' }),
   sessionFrames({ name: 'todo-app', pct: 40, ai: 'claude', state: 'working' }),
   sessionFrames({ name: 'new-site', pct: 40, ai: 'claude', state: 'waiting' }),
+  sessionFrames({ name: 'refactor', pct: 62, ai: 'claude', stale: true }),
+  sessionFrames({ name: 'notes-api', pct: 35, ai: 'claude', view: 'cost', cost: 4.72 }),
   idleFrames({ ai: 'copilot' }),
   sleepingFrames({ name: 'todo-app', ai: 'claude', note: 'volta 15:30' }),
   wakeFrames({ name: 'todo-app', ai: 'claude' }),
 ];
-const K = 200, GAP = 18, COLS = 5, ROWS = 2, PAD = 28;
+const K = 200, GAP = 18, COLS = 6, ROWS = 2, PAD = 28;
 const W = PAD * 2 + COLS * K + (COLS - 1) * GAP, H = PAD * 2 + ROWS * K + (ROWS - 1) * GAP;
 const inner = (svg) => svg.slice(svg.indexOf('>') + 1, svg.lastIndexOf('</svg>'));
 

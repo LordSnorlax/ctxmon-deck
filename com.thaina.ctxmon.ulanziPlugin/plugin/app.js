@@ -9,9 +9,11 @@ import { svgsToGifBase64 } from './gif.js';
 const PLUGIN_UUID = 'com.thaina.ctxmon.plugin';
 const POLL_MS = 2000;
 const CACHE_MAX = 64;
+const STALE_MS = 30 * 60_000; // sem atividade por tanto tempo, a janela fica cinza
 
 const $UD = new UlanziApi();
 const KEYS = new Map();   // context -> assinatura do último estado enviado
+const VIEWS = new Map();  // context -> 'pct' | 'cost' (alterna ao apertar a tecla)
 const CACHE = new Map();  // assinatura -> Promise<gif base64>
 // Dormindo/acordou da cota de cada IA (a cota é da conta, não da janela).
 const LIMITS = { claude: { mode: 'ok' }, agy: { mode: 'ok' }, copilot: { mode: 'ok' } };
@@ -65,16 +67,18 @@ function tick(force = false) {
     const lim = LIMITS[s?.ai] || { mode: 'ok' };
     const mode = lim.mode;
     const note = mode === 'asleep' ? untilLabel(lim.until, now, lim.win === 'mês') : '';
+    const stale = !!s && s.lastTs != null && now - s.lastTs > STALE_MS && s.state !== 'working' && s.state !== 'waiting';
+    const view = VIEWS.get(ctx) === 'cost' && s?.cost != null ? 'cost' : 'pct';
     const sig = !s ? 'idle'
       : mode === 'asleep' ? `zzz|${s.ai}|${s.name}|${note}`
       : mode === 'awake' ? `wake|${s.ai}|${s.name}`
-      : `${s.ai}|${s.name}|${s.pct == null ? 'n' : Math.round(s.pct)}|${s.state || ''}`;
+      : `${s.ai}|${s.name}|${s.pct == null ? 'n' : Math.round(s.pct)}|${s.state || ''}|${stale ? 's' : ''}|${view === 'cost' ? Math.round(s.cost * 100) : ''}`;
     if (!force && KEYS.get(ctx) === sig) return;
     KEYS.set(ctx, sig);
     const frames = !s ? idleFrames()
       : mode === 'asleep' ? sleepingFrames({ name: s.name, ai: s.ai, note })
       : mode === 'awake' ? wakeFrames({ name: s.name, ai: s.ai })
-      : sessionFrames(s);
+      : sessionFrames({ ...s, stale, view });
     push(ctx, sig, frames);
   });
 }
@@ -82,9 +86,13 @@ function tick(force = false) {
 $UD.connect(PLUGIN_UUID);
 $UD.onConnected(() => console.log('[ctxmon] connected'));
 $UD.onAdd((msg) => { KEYS.set(msg.context, null); tick(true); });
-$UD.onRun(() => tick(true));
+// Apertar a tecla alterna % de contexto <-> custo da sessão (só onde há custo).
+$UD.onRun((msg) => {
+  if (msg?.context) VIEWS.set(msg.context, VIEWS.get(msg.context) === 'cost' ? 'pct' : 'cost');
+  tick(true);
+});
 $UD.onSetActive((msg) => { if (msg.active) tick(true); });
-$UD.onClear((msg) => { for (const it of msg.param || []) KEYS.delete(it.context); });
+$UD.onClear((msg) => { for (const it of msg.param || []) { KEYS.delete(it.context); VIEWS.delete(it.context); } });
 $UD.onError((e) => console.log('[ctxmon] socket error', e));
 $UD.onClose(() => console.log('[ctxmon] socket closed'));
 

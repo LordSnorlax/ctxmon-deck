@@ -94,6 +94,10 @@ Se você não tem statusline, use só a primeira parte e imprima o que quiser no
 }
 ```
 
+**Janela parada:** sem atividade há 30 minutos (e sem estar trabalhando ou esperando você), o bichinho fica cinza e de olho fechado.
+
+**Custo:** apertar a tecla alterna a % de contexto com o custo da sessão em dólar (só Claude Code, que informa o custo no `statusLine`; Copilot e Antigravity ficam só na %).
+
 Acima de 85% de contexto a tecla fica "empanturrada" e a moldura pisca, avisando que é hora de compactar ou limpar.
 
 ### Antigravity CLI (experimental)

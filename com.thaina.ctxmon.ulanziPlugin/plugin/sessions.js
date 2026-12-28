@@ -12,12 +12,13 @@ function alive(pid) {
   try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; }
 }
 
-// Estado gravado pelo hook (working | waiting | idle). Sem hook instalado, devolve null e o visual não muda.
+// Estado gravado pelo hook (working | waiting | idle) e quando mudou. Sem hook instalado, devolve null
+// e o visual não muda.
 function hookState(sid, tapTs, now = Date.now()) {
   let h;
   try { h = JSON.parse(readFileSync(join(CLAUDE_DIR, 'state', `${sid}.json`), 'utf8')); } catch { return null; }
-  if (h.state === 'working' && now - Math.max(h.ts, tapTs || 0) > WORKING_STALE_MS) return 'idle';
-  return h.state;
+  const state = h.state === 'working' && now - Math.max(h.ts, tapTs || 0) > WORKING_STALE_MS ? 'idle' : h.state;
+  return { state, ts: h.ts };
 }
 
 // Claude Code: um arquivo por session_id gravado pelo tap do statusLine. Uma entrada por
@@ -37,7 +38,14 @@ function claudeSessions() {
       byPid.set(s.pid, s);
     }
   }
-  return [...byPid.values()].map((s) => ({ ai: s.ai || 'claude', pid: s.pid, name: basename(s.cwd || '') || '?', pct: s.pct, ts: s.ts, limits: s.limits || null, state: hookState(s.sid, s.ts) }));
+  return [...byPid.values()].map((s) => {
+    const hook = hookState(s.sid, s.ts);
+    return {
+      ai: s.ai || 'claude', pid: s.pid, name: basename(s.cwd || '') || '?', pct: s.pct, ts: s.ts,
+      limits: s.limits || null, cost: s.cost ?? null,
+      state: hook?.state ?? null, lastTs: Math.max(s.ts, hook?.ts || 0),
+    };
+  });
 }
 
 export function tail(path, bytes) {
@@ -83,7 +91,10 @@ function copilotSessions() {
     if (!alive(pid)) continue;
     let cwd = '';
     try { cwd = (readFileSync(join(dir, 'workspace.yaml'), 'utf8').match(/^cwd:\s*(.+)$/m) || [])[1] || ''; } catch {}
-    out.push({ ai: 'copilot', pid, name: basename(cwd.trim()) || '~', pct: copilotPct(join(dir, 'events.jsonl')) });
+    const events = join(dir, 'events.jsonl');
+    let lastTs = null;
+    try { lastTs = statSync(events).mtimeMs; } catch {}
+    out.push({ ai: 'copilot', pid, name: basename(cwd.trim()) || '~', pct: copilotPct(events), cost: null, state: null, lastTs });
   }
   return out;
 }
