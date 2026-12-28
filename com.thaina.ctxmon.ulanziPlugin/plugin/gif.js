@@ -50,8 +50,25 @@ function assemble(frames, delaysCs) {
   return Buffer.concat(out);
 }
 
+// Caminho portátil (Windows/Linux): rasteriza com resvg e codifica com gifenc, sem depender do `sips`.
+// Fonte do sistema (Arial existe no Windows). Importa sob demanda para o macOS nem carregar o binário nativo.
+export async function svgsToGifPortable(svgs, delaysCs) {
+  const [{ Resvg }, gifenc] = await Promise.all([import('@resvg/resvg-js'), import('gifenc')]);
+  const { GIFEncoder, quantize, applyPalette } = gifenc.default ?? gifenc; // gifenc é CommonJS: no import dinâmico as funções vêm em `default`
+  const gif = GIFEncoder();
+  svgs.forEach((svg, i) => {
+    const img = new Resvg(svg, { font: { loadSystemFonts: true, defaultFontFamily: 'Arial' } }).render();
+    const rgba = img.pixels;
+    const palette = quantize(rgba, 256);
+    gif.writeFrame(applyPalette(rgba, palette), img.width, img.height, { palette, delay: delaysCs[i] * 10 });
+  });
+  gif.finish();
+  return Buffer.from(gif.bytes()).toString('base64');
+}
+
 // svgs: strings SVG (mesmo tamanho). Devolve um GIF animado em base64.
 export async function svgsToGifBase64(svgs, delaysCs) {
+  if (process.platform !== 'darwin') return svgsToGifPortable(svgs, delaysCs);
   const dir = await mkdtemp(join(tmpdir(), 'ctxmon-'));
   try {
     const frames = await Promise.all(svgs.map(async (svg, i) => {

@@ -31,6 +31,6 @@
       "Controllers": [ "Keypad" ]
     }
   ],
-  "OS": [ { "Platform": "mac", "MinimumVersion": "10.15" } ],
+  "OS": [ { "Platform": "mac", "MinimumVersion": "10.15" }, { "Platform": "windows", "MinimumVersion": "10" } ],
   "Software": { "MinVersion": "3.0.11" }
 }

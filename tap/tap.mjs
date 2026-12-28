@@ -4,15 +4,33 @@
 import { readFileSync, writeFileSync, renameSync, mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { windowsAiPid } from './pid.mjs';
+
+// pid já gravado para a sessão, se o processo ainda estiver vivo.
+function readKnownPid(path) {
+  try {
+    const { pid } = JSON.parse(readFileSync(path, 'utf8'));
+    process.kill(pid, 0);
+    return pid;
+  } catch { return null; }
+}
 
 try {
   const input = JSON.parse(readFileSync(0, 'utf8'));
-  const pid = Number(process.argv[2]);
   const ai = process.argv[3] || 'claude';
-  const sid = ai === 'claude' ? String(input.session_id || '').replace(/[^A-Za-z0-9_-]/g, '') : `${ai}-${pid}`;
-  if (!sid || !Number.isInteger(pid) || pid <= 1) process.exit(0);
   const dir = join(homedir(), '.claude', 'ctxmon');
   mkdirSync(dir, { recursive: true });
+  const isWin = process.platform === 'win32';
+  // macOS/Linux: o hook passa $PPID. Windows: o $PPID do Git Bash não vale, então acha a IA pela árvore de
+  // processos (só no 1º disparo da sessão: depois reaproveita o pid que já está gravado e vivo).
+  let pid = Number(process.argv[2]);
+  if (isWin) {
+    if (ai !== 'claude') process.exit(0); // Antigravity (experimental) não é suportado no Windows
+    const known = readKnownPid(join(dir, `${String(input.session_id || '').replace(/[^A-Za-z0-9_-]/g, '')}.json`));
+    pid = known ?? windowsAiPid();
+  }
+  const sid = ai === 'claude' ? String(input.session_id || '').replace(/[^A-Za-z0-9_-]/g, '') : `${ai}-${pid}`;
+  if (!sid || !Number.isInteger(pid) || pid <= 1) process.exit(0);
   const pct = input.context_window?.used_percentage;
   // Limites da assinatura (5h / 7 dias): resets_at vem em segundos; guardamos em ms.
   const win = (w) => (w && typeof w.used_percentage === 'number'

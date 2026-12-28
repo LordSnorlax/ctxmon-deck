@@ -46,7 +46,7 @@ Tudo é local: o projeto não faz nenhuma chamada de rede depois de instalado e 
 
 ## Requisitos
 
-- macOS (usa o `sips` para renderizar os quadros)
+- macOS (renderiza os quadros com o `sips`) ou Windows 10+ (renderiza com `@resvg/resvg-js` + `gifenc`, instalados pelo `npm`)
 - Ulanzi Studio ≥ 3.0.11 e um Ulanzi D200
 - Node.js ≥ 18, npm e git
 
@@ -56,6 +56,8 @@ Tudo é local: o projeto não faz nenhuma chamada de rede depois de instalado e 
 git clone <este-repositorio> ctxmon-deck && cd ctxmon-deck
 ./install.sh
 ```
+
+No **Windows**, em PowerShell: `.\install.ps1` (cria uma *junction* em `%APPDATA%\Ulanzi\UlanziDeck\Plugins\`; defina `ULANZI_PLUGINS_DIR` se o Studio estiver em outro lugar). Veja as diferenças em [Windows](#windows).
 
 O script baixa o SDK oficial da Ulanzi ([plugin-common-node](https://github.com/UlanziTechnology/plugin-common-node), Apache-2.0), instala a dependência (`ws`) e cria um link do plugin em `~/Library/Application Support/Ulanzi/UlanziDeck/Plugins/`. **Ele não mexe na configuração das suas IAs.**
 
@@ -119,6 +121,22 @@ Em `~/.gemini/antigravity-cli/settings.json`, o comando `title` recebe o mesmo f
 ### Copilot CLI
 
 Nada a configurar.
+
+## Windows
+
+O código é o mesmo; o que muda por sistema fica isolado:
+
+| O quê | macOS | Windows |
+|---|---|---|
+| Imagem da tecla | `sips` | `@resvg/resvg-js` + `gifenc` (fonte Arial do sistema) |
+| Aviso com som | `osascript` | PowerShell (`NotifyIcon` + som do sistema), texto passado por variável de ambiente |
+| PID da janela da IA | `$PPID` do hook | `tap` sobe a árvore de processos (PowerShell) no 1º disparo da sessão e guarda o pid |
+| Focar a janela | `orca terminal switch` | idem, se o `orca` estiver no `PATH` (ou em `CTXMON_ORCA_BIN`); senão a tecla pisca o alerta |
+| Instalar | `install.sh` (symlink) | `install.ps1` (junction) |
+
+No Windows o Claude Code roda os comandos de `statusLine` e hooks pelo Git Bash, então os blocos da seção [Hooks](#hooks) valem como estão; use caminhos com `/` (`C:/Users/voce/ctxmon-deck/tap/tap.mjs`). Antigravity (experimental) não é suportado no Windows.
+
+> A versão Windows foi escrita e testada só na parte que independe do sistema (imagens, comandos de aviso, escolha do PID). Instalação, aviso do sistema e foco da janela precisam ser conferidos numa máquina Windows.
 
 ## Limitações
 

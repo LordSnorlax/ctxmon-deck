@@ -1,11 +1,11 @@
 import UlanziApi from './plugin-common-node/index.js';
-import { execFile } from 'node:child_process';
 import { readSessions } from './sessions.js';
 import { stepLimit, untilLabel } from './limit.js';
 import { readBlocks } from './quota.js';
 import { sessionFrames, idleFrames, sleepingFrames, wakeFrames, doneFrames, dayFrames } from './renderer.js';
 import { svgsToGifBase64 } from './gif.js';
 import { focusSession } from './focus.js';
+import { notify } from './notify.js';
 import { trackWork, levelFor, levelProgress, loadDay, saveDay, today, LONG_MS } from './stats.js';
 
 const PLUGIN_UUID = 'com.thaina.ctxmon.plugin';
@@ -29,11 +29,6 @@ const CACHE = new Map();  // assinatura -> Promise<gif base64>
 const LIMITS = { claude: { mode: 'ok' }, agy: { mode: 'ok' }, copilot: { mode: 'ok' } };
 const NAMES = { claude: 'Claude', agy: 'Antigravity', copilot: 'Copilot' };
 
-// Aviso do macOS. Título e mensagem vão como argumentos do script (nunca interpolados no AppleScript),
-// porque o nome da janela vem do nome de uma pasta. Falha em silêncio se o Studio não tiver permissão.
-function notify(title, message) {
-  execFile('osascript', ['-e', 'on run {t, m}', '-e', 'display notification m with title t sound name "Glass"', '-e', 'end run', title, message], () => {});
-}
 const notifyWake = (name) => notify('ctxmon-deck', `O token do ${name} voltou, pode retomar o trabalho.`);
 
 // "col_row" -> ordenação por linha e depois coluna: a N-ésima tecla = a N-ésima janela.
