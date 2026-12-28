@@ -1,0 +1,5 @@
+node_modules/
+.DS_Store
+# SDK oficial da Ulanzi: o install.sh baixa (Apache-2.0), não é versionado aqui
+com.thaina.ctxmon.ulanziPlugin/plugin/plugin-common-node/
+*.log

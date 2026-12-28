@@ -1,0 +1,106 @@
+const SIZE = 200;
+const BG = '#1f1f23';
+const TRACK = '#2c2c33';
+const DARK = '#15151a';
+const FONT = '-apple-system,Helvetica,Arial,sans-serif';
+
+// Humor por % de contexto usado. `motion` define a animação: flutuar (float) ou tremer (shake).
+const MOODS = [
+  { max: 60,  color: '#3ecf6b', eyes: 'open', motion: 'float' },
+  { max: 80,  color: '#e3b341', eyes: 'half', motion: 'float' },
+  { max: 92,  color: '#e8893c', eyes: 'open', sweat: true, motion: 'float-fast' },
+  { max: 101, color: '#e3434c', eyes: 'dead', sweat: true, motion: 'shake' },
+];
+
+// Quadros de cada animação: deslocamento (dx, dy) do bichinho e duração em centésimos de segundo.
+const MOTIONS = {
+  float:        { frames: [[0, 0], [0, -3], [0, -6], [0, -3]], delay: 30 },
+  'float-fast': { frames: [[0, 0], [0, -4], [0, -8], [0, -4]], delay: 14 },
+  shake:        { frames: [[-4, 0], [4, 0], [-4, 0], [4, 0]], delay: 8 },
+};
+
+// Corpo do bichinho (12x8), sem os olhos.
+const BODY = [
+  '..XXXXXXXX..',
+  '..XXXXXXXX..',
+  '..XXXXXXXX..',
+  '..XXXXXXXX..',
+  'XXXXXXXXXXXX',
+  'XXXXXXXXXXXX',
+  '.X..X..X..X.',
+  '.X..X..X..X.',
+];
+const COLS = 12, CELL = 10, X0 = (SIZE - COLS * CELL) / 2, Y0 = 58;
+
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const px = (c, r, fill, w = 1, h = 1) =>
+  `<rect x="${X0 + c * CELL}" y="${Y0 + r * CELL}" width="${w * CELL + 0.5}" height="${h * CELL + 0.5}" fill="${fill}"/>`;
+const text = (t, x, y, size, fill = '#fff', weight = 700, anchor = 'middle') =>
+  `<text x="${x}" y="${y}" font-family="${FONT}" font-size="${size}" font-weight="${weight}" text-anchor="${anchor}" fill="${fill}">${esc(t)}</text>`;
+
+function body(color) {
+  let out = '';
+  BODY.forEach((row, r) => [...row].forEach((ch, c) => { if (ch === 'X') out += px(c, r, color); }));
+  return out;
+}
+
+function eyes(kind) {
+  if (kind === 'sleep') return px(3, 3, DARK, 2) + px(7, 3, DARK, 2);
+  if (kind === 'half') return px(3, 3, DARK) + px(8, 3, DARK);
+  if (kind === 'dead') {
+    const x = (c0) => [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]].map(([dc, dr]) => px(c0 + dc, 1 + dr, DARK)).join('');
+    return x(2) + x(7);
+  }
+  return px(3, 2, DARK, 1, 2) + px(8, 2, DARK, 1, 2);
+}
+
+const sweat = () =>
+  `<path d="M${X0 + 12 * CELL + 6} ${Y0 + 4} q8 14 0 18 q-8 -4 0 -18z" fill="#6cc4ff"/>`;
+
+const doc = (inner) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SIZE} ${SIZE}" width="${SIZE}" height="${SIZE}">${inner}</svg>`;
+
+const label = (name) => text(name.length > 12 ? name.slice(0, 11) + '…' : name, SIZE / 2, 36, 26, '#e6e6ea', 600);
+
+// Selo por IA no canto inferior esquerdo.
+const AIS = { claude: { tag: 'CC', color: '#d77757' }, copilot: { tag: 'GH', color: '#6e5bd8' }, agy: { tag: 'AG', color: '#3b82f6' } };
+const badge = (ai) => {
+  const a = AIS[ai];
+  return a ? `<rect x="6" y="166" width="42" height="28" rx="6" fill="${a.color}"/>${text(a.tag, 27, 187, 19)}` : '';
+};
+
+// Sessão com dado: bichinho animado + barra + % grande.
+export function sessionFrames({ name, pct, ai }) {
+  if (pct == null) return idleFrames({ name, note: 'novo', ai });
+  const p = Math.max(0, Math.min(100, pct));
+  const mood = MOODS.find((m) => p < m.max);
+  const { frames, delay } = MOTIONS[mood.motion];
+  const barW = Math.max(8, Math.round(172 * p / 100));
+  const svgs = frames.map(([dx, dy]) => doc([
+    `<rect width="${SIZE}" height="${SIZE}" fill="${BG}"/>`,
+    label(name),
+    `<g transform="translate(${dx} ${dy})">${body(mood.color)}${eyes(mood.eyes)}${mood.sweat ? sweat() : ''}</g>`,
+    `<rect x="14" y="146" width="172" height="10" rx="5" fill="${TRACK}"/>`,
+    `<rect x="14" y="146" width="${barW}" height="10" rx="5" fill="${mood.color}"/>`,
+    text(`${Math.round(p)}%`, SIZE / 2 + 18, 192, 46, mood.color),
+    badge(ai),
+  ].join('')));
+  return { svgs, delays: frames.map(() => delay) };
+}
+
+// Sem janela / janela nova: bichinho cinza dormindo, com os "z" subindo ao lado.
+export function idleFrames({ name = '', note = 'sem janela', ai } = {}) {
+  const zx = X0 + 12 * CELL + 4;
+  const steps = [[0, 0.35, 0.0], [-6, 0.7, 0.35], [-12, 1, 0.7], [-18, 0.5, 1]];
+  const svgs = steps.map(([dy, a, b]) => doc([
+    `<rect width="${SIZE}" height="${SIZE}" fill="${BG}"/>`,
+    name ? label(name) : '',
+    body('#4a4a52') + eyes('sleep'),
+    `<g fill="#9a9aa6" font-family="${FONT}" font-weight="700">` +
+      `<text x="${zx}" y="${Y0 + 10 + dy}" font-size="16" opacity="${a}">z</text>` +
+      `<text x="${zx + 12}" y="${Y0 - 6 + dy}" font-size="22" opacity="${Math.max(b, 0.25)}">Z</text></g>`,
+    text(note, SIZE / 2 + 18, 188, 26, '#8a8a94', 600),
+    badge(ai),
+  ].join('')));
+  return { svgs, delays: steps.map(() => 45) };
+}

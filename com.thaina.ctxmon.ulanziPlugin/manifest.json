@@ -1,0 +1,27 @@
+{
+  "UUID": "com.thaina.ctxmon.plugin",
+  "Name": "Context Monitor",
+  "Description": "Um bichinho por janela do Claude Code aberta, mostrando a % de contexto usada.",
+  "Author": "Thaina",
+  "Version": "0.1.0",
+  "Icon": "resources/icon.png",
+  "Category": "Claude Code",
+  "CategoryIcon": "resources/icon.png",
+  "CodePath": "plugin/app.js",
+  "Type": "JavaScript",
+  "PrivateAPI": true,
+  "SupportedInMultiActions": false,
+  "Actions": [
+    {
+      "Name": "Janela do Claude",
+      "Tooltip": "Mostra a % de contexto de uma janela aberta do Claude Code (a N-ésima tecla = a N-ésima janela).",
+      "Icon": "resources/action.png",
+      "UUID": "com.thaina.ctxmon.plugin.window",
+      "States": [ { "Image": "resources/action.png" } ],
+      "SupportedInMultiActions": false,
+      "Controllers": [ "Keypad" ]
+    }
+  ],
+  "OS": [ { "Platform": "mac", "MinimumVersion": "10.15" } ],
+  "Software": { "MinVersion": "3.0.11" }
+}
