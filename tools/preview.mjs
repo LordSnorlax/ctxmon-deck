@@ -3,7 +3,8 @@
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { sessionFrames, idleFrames, sleepingFrames, wakeFrames } from '../com.thaina.ctxmon.ulanziPlugin/plugin/renderer.js';
+import { sessionFrames, idleFrames, sleepingFrames, wakeFrames, doneFrames, dayFrames } from '../com.thaina.ctxmon.ulanziPlugin/plugin/renderer.js';
+import { levelFor, levelProgress } from '../com.thaina.ctxmon.ulanziPlugin/plugin/stats.js';
 import { svgsToGifBase64 } from '../com.thaina.ctxmon.ulanziPlugin/plugin/gif.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -20,8 +21,10 @@ const keys = [
   idleFrames({ ai: 'copilot' }),
   sleepingFrames({ name: 'todo-app', ai: 'claude', note: 'volta 15:30' }),
   wakeFrames({ name: 'todo-app', ai: 'claude' }),
+  doneFrames({ name: 'todo-app', ai: 'claude' }),
+  ...[0, 3, 6, 10, 15].map((t) => dayFrames({ tasks: t, level: levelFor(t), progress: levelProgress(t) })),
 ];
-const K = 200, GAP = 18, COLS = 6, ROWS = 2, PAD = 28;
+const K = 200, GAP = 18, COLS = 6, ROWS = 3, PAD = 28;
 const W = PAD * 2 + COLS * K + (COLS - 1) * GAP, H = PAD * 2 + ROWS * K + (ROWS - 1) * GAP;
 const inner = (svg) => svg.slice(svg.indexOf('>') + 1, svg.lastIndexOf('</svg>'));
 

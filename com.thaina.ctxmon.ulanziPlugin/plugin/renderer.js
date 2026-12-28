@@ -143,7 +143,7 @@ export function idleFrames({ name = '', note = 'sem janela', ai, noteSize = 26 }
 export const sleepingFrames = ({ name, ai, note }) => idleFrames({ name, ai, note, noteSize: 22 });
 
 // Token voltou: bichinho verde pulando de olho aberto, com brilhos alternando nos cantos.
-export function wakeFrames({ name, ai }) {
+export function wakeFrames({ name, ai, word = 'voltou!' }) {
   const color = '#3ecf6b';
   const steps = [[0, 0], [-6, 1], [-12, 0], [-6, 1]];
   const spark = (x, y, on) => on
@@ -153,8 +153,38 @@ export function wakeFrames({ name, ai }) {
     name ? label(name) : '',
     spark(30, 80, alt === 0), spark(172, 98, alt === 1), spark(22, 128, alt === 1), spark(180, 64, alt === 0),
     `<g transform="translate(0 ${dy})">${body(color)}${eyes('open')}</g>`,
-    text('voltou!', SIZE / 2 + 18, 192, 38, color),
+    text(word, SIZE / 2 + 18, 192, 38, color),
     badge(ai),
   ].join('')));
   return { svgs, delays: steps.map(() => 14) };
+}
+
+// Sessão longa terminou: mesma festa do "voltou!", com outra palavra.
+export const doneFrames = ({ name, ai }) => wakeFrames({ name, ai, word: 'pronto!' });
+
+// Bichinho do dia: evolui com as tarefas concluídas. Nível 0 dorme; 2+ ganha antenas; 3+ coroa; 4 brilha.
+const DAY_COLORS = ['#6b8f7a', '#3ecf6b', '#3bd1c6', '#e3b341', '#ff7ac6'];
+const GOLD = '#ffd166';
+function accessories(level) {
+  let out = '';
+  if (level >= 2) out += px(3, -2, '#9a9aa6') + px(8, -2, '#9a9aa6') + px(3, -1, '#9a9aa6') + px(8, -1, '#9a9aa6');
+  if (level >= 3) out += [3, 5, 6, 8].map((c) => px(c, -2, GOLD)).join('') + px(3, -1, GOLD, 6);
+  return out;
+}
+export function dayFrames({ tasks, level, progress }) {
+  const color = DAY_COLORS[level];
+  const steps = [[0, 0], [-4, 1], [-8, 0], [-4, 1]];
+  const spark = (x, y, on) => on
+    ? `<g fill="${GOLD}"><rect x="${x - 2}" y="${y - 8}" width="4" height="16"/><rect x="${x - 8}" y="${y - 2}" width="16" height="4"/></g>` : '';
+  const svgs = steps.map(([dy, alt], i) => doc([
+    `<rect width="${SIZE}" height="${SIZE}" fill="${BG}"/>`,
+    text('HOJE', SIZE / 2, 32, 24, '#e6e6ea', 600),
+    level >= 4 ? spark(28, 84, alt === 0) + spark(172, 100, alt === 1) + spark(24, 126, alt === 1) : '',
+    `<g transform="translate(0 ${(level === 0 ? 0 : dy) + 6})">${body(color)}${accessories(level)}${eyes(level === 0 ? 'sleep' : 'open')}</g>`,
+    `<rect x="14" y="156" width="172" height="8" rx="4" fill="${TRACK}"/>`,
+    `<rect x="14" y="156" width="${Math.max(8, Math.round(172 * progress))}" height="8" rx="4" fill="${color}"/>`,
+    `<rect x="6" y="168" width="46" height="26" rx="6" fill="${color}"/>${text(`NV${level}`, 29, 187, 18, DARK)}`,
+    text(`${tasks} ${tasks === 1 ? 'tarefa' : 'tarefas'}`, SIZE / 2 + 22, 188, 26, color),
+  ].join('')));
+  return { svgs, delays: steps.map(() => (level === 0 ? 60 : 24)) };
 }

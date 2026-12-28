@@ -100,6 +100,10 @@ Se você não tem statusline, use só a primeira parte e imprima o que quiser no
 - **Curto:** traz a janela daquela sessão para a frente. Funciona no terminal Orca, via `orca terminal switch` (o `tap` grava o `ORCA_TERMINAL_HANDLE` da sessão). Fora do Orca a tecla pisca o alerta do Studio.
 - **Longo (500 ms):** alterna a % de contexto com o custo da sessão em dólar (só Claude Code, que informa o custo no `statusLine`; Copilot e Antigravity ficam só na %).
 
+**Sessão longa terminou:** quando uma janela do Claude Code passa 3 minutos ou mais trabalhando e termina, chega um aviso do macOS (com som) e a tecla festeja "pronto!" por 10 segundos.
+
+**Bichinho do dia:** arraste a ação "Bichinho do dia" para uma tecla livre. Cada turno que ficou 1 minuto ou mais trabalhando conta como uma tarefa; o bichinho evolui com 3, 6, 10 e 15 tarefas no dia (antenas, coroa, brilho) e zera na virada do dia. Interromper com Esc não conta. O contador fica em `~/.claude/ctxmon/stats/day.json`. Só o Claude Code informa o estado, então Copilot e Antigravity não entram na conta.
+
 Acima de 85% de contexto a tecla fica "empanturrada" e a moldura pisca, avisando que é hora de compactar ou limpar.
 
 ### Antigravity CLI (experimental)

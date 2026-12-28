@@ -17,8 +17,8 @@ function alive(pid) {
 function hookState(sid, tapTs, now = Date.now()) {
   let h;
   try { h = JSON.parse(readFileSync(join(CLAUDE_DIR, 'state', `${sid}.json`), 'utf8')); } catch { return null; }
-  const state = h.state === 'working' && now - Math.max(h.ts, tapTs || 0) > WORKING_STALE_MS ? 'idle' : h.state;
-  return { state, ts: h.ts };
+  const stalled = h.state === 'working' && now - Math.max(h.ts, tapTs || 0) > WORKING_STALE_MS;
+  return { state: stalled ? 'idle' : h.state, ts: h.ts, stalled };
 }
 
 // Claude Code: um arquivo por session_id gravado pelo tap do statusLine. Uma entrada por
@@ -43,7 +43,7 @@ function claudeSessions() {
     return {
       ai: s.ai || 'claude', pid: s.pid, name: basename(s.cwd || '') || '?', pct: s.pct, ts: s.ts,
       limits: s.limits || null, cost: s.cost ?? null, orcaHandle: s.orcaHandle || null,
-      state: hook?.state ?? null, lastTs: Math.max(s.ts, hook?.ts || 0),
+      state: hook?.state ?? null, stalled: !!hook?.stalled, lastTs: Math.max(s.ts, hook?.ts || 0),
     };
   });
 }

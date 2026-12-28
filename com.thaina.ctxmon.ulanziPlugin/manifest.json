@@ -1,7 +1,7 @@
 {
   "UUID": "com.thaina.ctxmon.plugin",
   "Name": "Context Monitor",
-  "Description": "Um bichinho por janela do Claude Code aberta, mostrando a % de contexto usada.",
+  "Description": "Um bichinho por janela de IA aberta, mostrando a % de contexto usada, e um bichinho do dia que evolui.",
   "Author": "Thaina",
   "Version": "0.1.0",
   "Icon": "resources/icon.png",
@@ -17,6 +17,15 @@
       "Tooltip": "Mostra a % de contexto de uma janela aberta do Claude Code (a N-ésima tecla = a N-ésima janela).",
       "Icon": "resources/action.png",
       "UUID": "com.thaina.ctxmon.plugin.window",
+      "States": [ { "Image": "resources/action.png" } ],
+      "SupportedInMultiActions": false,
+      "Controllers": [ "Keypad" ]
+    },
+    {
+      "Name": "Bichinho do dia",
+      "Tooltip": "Evolui com as tarefas que as IAs concluem hoje (turno com 1 min+ de trabalho). Zera todo dia.",
+      "Icon": "resources/action.png",
+      "UUID": "com.thaina.ctxmon.plugin.day",
       "States": [ { "Image": "resources/action.png" } ],
       "SupportedInMultiActions": false,
       "Controllers": [ "Keypad" ]
