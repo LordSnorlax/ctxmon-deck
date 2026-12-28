@@ -5,14 +5,17 @@ import { stepLimit, untilLabel } from './limit.js';
 import { readBlocks } from './quota.js';
 import { sessionFrames, idleFrames, sleepingFrames, wakeFrames } from './renderer.js';
 import { svgsToGifBase64 } from './gif.js';
+import { focusSession } from './focus.js';
 
 const PLUGIN_UUID = 'com.thaina.ctxmon.plugin';
 const POLL_MS = 2000;
 const CACHE_MAX = 64;
+const LONG_PRESS_MS = 500;
 const STALE_MS = 30 * 60_000; // sem atividade por tanto tempo, a janela fica cinza
 
 const $UD = new UlanziApi();
 const KEYS = new Map();   // context -> assinatura do último estado enviado
+const PRESS = new Map();  // context -> timer do toque longo (existe enquanto a tecla está apertada e ainda não virou longo)
 const VIEWS = new Map();  // context -> 'pct' | 'cost' (alterna ao apertar a tecla)
 const CACHE = new Map();  // assinatura -> Promise<gif base64>
 // Dormindo/acordou da cota de cada IA (a cota é da conta, não da janela).
@@ -85,14 +88,36 @@ function tick(force = false) {
 
 $UD.connect(PLUGIN_UUID);
 $UD.onConnected(() => console.log('[ctxmon] connected'));
-$UD.onAdd((msg) => { KEYS.set(msg.context, null); tick(true); });
-// Apertar a tecla alterna % de contexto <-> custo da sessão (só onde há custo).
-$UD.onRun((msg) => {
-  if (msg?.context) VIEWS.set(msg.context, VIEWS.get(msg.context) === 'cost' ? 'pct' : 'cost');
-  tick(true);
+// Sessão que a tecla mostra agora (mesma ordem do tick: N-ésima tecla = N-ésima janela).
+function sessionAt(ctx) {
+  const contexts = [...KEYS.keys()].sort((a, b) => position(a) - position(b));
+  return readSessions()[contexts.indexOf(ctx)];
+}
+
+// Toque curto foca a janela; toque longo (>= LONG_PRESS_MS) alterna % de contexto <-> custo.
+$UD.onKeyDown((msg) => {
+  const ctx = msg?.context;
+  if (!ctx) return;
+  clearTimeout(PRESS.get(ctx));
+  PRESS.set(ctx, setTimeout(() => {
+    PRESS.delete(ctx);
+    if (sessionAt(ctx)?.cost == null) return;
+    VIEWS.set(ctx, VIEWS.get(ctx) === 'cost' ? 'pct' : 'cost');
+    tick(true);
+  }, LONG_PRESS_MS));
 });
+$UD.onKeyUp((msg) => {
+  const ctx = msg?.context;
+  if (!ctx || !PRESS.has(ctx)) return;   // sem timer pendente = já virou toque longo
+  clearTimeout(PRESS.get(ctx));
+  PRESS.delete(ctx);
+  const s = sessionAt(ctx);
+  if (s && !focusSession(s)) $UD.showAlert?.(ctx);
+});
+$UD.onRun(() => tick(true));
+$UD.onAdd((msg) => { KEYS.set(msg.context, null); tick(true); });
 $UD.onSetActive((msg) => { if (msg.active) tick(true); });
-$UD.onClear((msg) => { for (const it of msg.param || []) { KEYS.delete(it.context); VIEWS.delete(it.context); } });
+$UD.onClear((msg) => { for (const it of msg.param || []) { KEYS.delete(it.context); VIEWS.delete(it.context); clearTimeout(PRESS.get(it.context)); PRESS.delete(it.context); } });
 $UD.onError((e) => console.log('[ctxmon] socket error', e));
 $UD.onClose(() => console.log('[ctxmon] socket closed'));
 

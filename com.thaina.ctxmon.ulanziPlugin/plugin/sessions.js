@@ -42,7 +42,7 @@ function claudeSessions() {
     const hook = hookState(s.sid, s.ts);
     return {
       ai: s.ai || 'claude', pid: s.pid, name: basename(s.cwd || '') || '?', pct: s.pct, ts: s.ts,
-      limits: s.limits || null, cost: s.cost ?? null,
+      limits: s.limits || null, cost: s.cost ?? null, orcaHandle: s.orcaHandle || null,
       state: hook?.state ?? null, lastTs: Math.max(s.ts, hook?.ts || 0),
     };
   });
@@ -94,7 +94,7 @@ function copilotSessions() {
     const events = join(dir, 'events.jsonl');
     let lastTs = null;
     try { lastTs = statSync(events).mtimeMs; } catch {}
-    out.push({ ai: 'copilot', pid, name: basename(cwd.trim()) || '~', pct: copilotPct(events), cost: null, state: null, lastTs });
+    out.push({ ai: 'copilot', pid, name: basename(cwd.trim()) || '~', pct: copilotPct(events), cost: null, orcaHandle: null, state: null, lastTs });
   }
   return out;
 }
