@@ -27,10 +27,10 @@ function claudeSessions() {
       byPid.set(s.pid, s);
     }
   }
-  return [...byPid.values()].map((s) => ({ ai: s.ai || 'claude', pid: s.pid, name: basename(s.cwd || '') || '?', pct: s.pct }));
+  return [...byPid.values()].map((s) => ({ ai: s.ai || 'claude', pid: s.pid, name: basename(s.cwd || '') || '?', pct: s.pct, ts: s.ts, limits: s.limits || null }));
 }
 
-function tail(path, bytes) {
+export function tail(path, bytes) {
   const size = statSync(path).size;
   const fd = openSync(path, 'r');
   try {

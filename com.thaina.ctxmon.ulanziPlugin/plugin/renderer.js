@@ -89,7 +89,7 @@ export function sessionFrames({ name, pct, ai }) {
 }
 
 // Sem janela / janela nova: bichinho cinza dormindo, com os "z" subindo ao lado.
-export function idleFrames({ name = '', note = 'sem janela', ai } = {}) {
+export function idleFrames({ name = '', note = 'sem janela', ai, noteSize = 26 } = {}) {
   const zx = X0 + 12 * CELL + 4;
   const steps = [[0, 0.35, 0.0], [-6, 0.7, 0.35], [-12, 1, 0.7], [-18, 0.5, 1]];
   const svgs = steps.map(([dy, a, b]) => doc([
@@ -99,8 +99,28 @@ export function idleFrames({ name = '', note = 'sem janela', ai } = {}) {
     `<g fill="#9a9aa6" font-family="${FONT}" font-weight="700">` +
       `<text x="${zx}" y="${Y0 + 10 + dy}" font-size="16" opacity="${a}">z</text>` +
       `<text x="${zx + 12}" y="${Y0 - 6 + dy}" font-size="22" opacity="${Math.max(b, 0.25)}">Z</text></g>`,
-    text(note, SIZE / 2 + 18, 188, 26, '#8a8a94', 600),
+    text(note, SIZE / 2 + 18, 188, noteSize, '#8a8a94', 600),
     badge(ai),
   ].join('')));
   return { svgs, delays: steps.map(() => 45) };
+}
+
+// Limite da assinatura estourado: mesmo bichinho dormindo, com a hora em que o token volta.
+export const sleepingFrames = ({ name, ai, note }) => idleFrames({ name, ai, note, noteSize: 22 });
+
+// Token voltou: bichinho verde pulando de olho aberto, com brilhos alternando nos cantos.
+export function wakeFrames({ name, ai }) {
+  const color = '#3ecf6b';
+  const steps = [[0, 0], [-6, 1], [-12, 0], [-6, 1]];
+  const spark = (x, y, on) => on
+    ? `<g fill="#ffd166"><rect x="${x - 2}" y="${y - 9}" width="4" height="18"/><rect x="${x - 9}" y="${y - 2}" width="18" height="4"/></g>` : '';
+  const svgs = steps.map(([dy, alt]) => doc([
+    `<rect width="${SIZE}" height="${SIZE}" fill="${BG}"/>`,
+    name ? label(name) : '',
+    spark(30, 80, alt === 0), spark(172, 98, alt === 1), spark(22, 128, alt === 1), spark(180, 64, alt === 0),
+    `<g transform="translate(0 ${dy})">${body(color)}${eyes('open')}</g>`,
+    text('voltou!', SIZE / 2 + 18, 192, 38, color),
+    badge(ai),
+  ].join('')));
+  return { svgs, delays: steps.map(() => 14) };
 }

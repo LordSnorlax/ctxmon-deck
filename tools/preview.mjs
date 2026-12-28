@@ -3,7 +3,7 @@
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { sessionFrames, idleFrames } from '../com.thaina.ctxmon.ulanziPlugin/plugin/renderer.js';
+import { sessionFrames, idleFrames, sleepingFrames, wakeFrames } from '../com.thaina.ctxmon.ulanziPlugin/plugin/renderer.js';
 import { svgsToGifBase64 } from '../com.thaina.ctxmon.ulanziPlugin/plugin/gif.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -14,8 +14,10 @@ const keys = [
   sessionFrames({ name: 'refactor', pct: 88, ai: 'claude' }),
   sessionFrames({ name: 'notes-api', pct: 97, ai: 'claude' }),
   idleFrames({ ai: 'copilot' }),
+  sleepingFrames({ name: 'todo-app', ai: 'claude', note: 'volta 15:30' }),
+  wakeFrames({ name: 'todo-app', ai: 'claude' }),
 ];
-const K = 200, GAP = 18, COLS = 3, ROWS = 2, PAD = 28;
+const K = 200, GAP = 18, COLS = 4, ROWS = 2, PAD = 28;
 const W = PAD * 2 + COLS * K + (COLS - 1) * GAP, H = PAD * 2 + ROWS * K + (ROWS - 1) * GAP;
 const inner = (svg) => svg.slice(svg.indexOf('>') + 1, svg.lastIndexOf('</svg>'));
 

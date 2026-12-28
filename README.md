@@ -16,6 +16,18 @@ Um bichinho por janela de IA aberta no terminal, nas teclas de um **Ulanzi D200*
 
 Cada tecla leva um selo da IA: `CC` (Claude Code), `GH` (Copilot CLI), `AG` (Antigravity CLI).
 
+## Aviso de cota: dormindo e "voltou!"
+
+Quando a **cota da conta** de uma IA estoura, os bichinhos daquela IA dormem e mostram a hora em que o token volta (`volta 15:56`, `volta qui 05:00` ou `volta 01/01`). Na hora da volta eles ficam verdes, pulam com "voltou!" por 20 s e o macOS mostra uma notificação com som. A cota é da conta, não da janela: estourou uma IA, dormem todas as janelas dela, e as outras IAs seguem normais.
+
+| IA | De onde vem | Quando acorda |
+|---|---|---|
+| Claude Code | `rate_limits` do statusLine (janelas de 5 h e 7 dias em 100%) | no `resets_at` informado |
+| Antigravity | linha `RESOURCE_EXHAUSTED ... Resets in 4h47m51s` do log do CLI (`~/.gemini/antigravity-cli/log/`) | horário da linha + duração, igual ao "Resets 3:56 PM" da tela |
+| Copilot CLI | evento `errorOccurred` com `quota_exceeded` em `events.jsonl` | na virada do mês (UTC), ou antes, se uma chamada voltar a funcionar |
+
+A máquina de estados é pura e tem testes: `node tools/test-limit.mjs`. Se não houver nenhuma janela aberta da IA, não há bichinho para dormir, mas a notificação de volta sai do mesmo jeito.
+
 ## Como funciona
 
 ```
@@ -27,6 +39,7 @@ Copilot CLI ── (lido direto do disco)┘                            ├─�
 
 - **`tap/tap.mjs`** recebe o JSON que a IA envia a cada atualização e grava `{pid, projeto, % de contexto, IA}` em `~/.claude/ctxmon/`. O PID do processo da IA serve para detectar janelas fechadas: se o processo morreu, o arquivo é apagado.
 - **O plugin** (`com.thaina.ctxmon.ulanziPlugin`) lê essa pasta a cada 2 s. A N-ésima tecla, contando por linha e depois por coluna, mostra a N-ésima janela mais antiga. Para cada estado novo ele gera um GIF animado (SVG → `sips` → montagem do GIF em Node puro) e o D200 toca a animação sozinho.
+- **Cota:** `plugin/quota.js` lê, no máximo a cada 10 s e com cache por tamanho/data do arquivo, o log do Antigravity e os eventos do Copilot; `plugin/limit.js` decide dormindo, acordou e o texto da volta.
 - **Copilot CLI** não precisa de hook: o plugin acha a janela viva pelo arquivo `inuse.<pid>.lock` da sessão e calcula `(input + cache_read + cache_write) / 200.000` no último `session.usage_record`.
 
 Tudo é local: o projeto não faz nenhuma chamada de rede depois de instalado e não lê o conteúdo das conversas, só o JSON de status e contadores de tokens.
@@ -75,7 +88,7 @@ Em `~/.gemini/antigravity-cli/settings.json`, o comando `title` recebe o mesmo f
 { "title": { "type": "command", "command": "node /caminho/para/ctxmon-deck/tap/tap.mjs $PPID agy >/dev/null 2>&1" } }
 ```
 
-> Validado com payload simulado, não com uma sessão real do `agy`. O hook só vale para janelas abertas depois de configurado. Se você já usa esse comando para outra coisa, encadeie os dois lendo o stdin uma única vez.
+> Validado com payload simulado, não com uma sessão real do `agy`. O `agy` só lê o `settings.json` ao abrir: uma janela já aberta antes de configurar o hook nunca vai mostrar o contexto; feche e abra de novo. Se você já usa esse comando para outra coisa, encadeie os dois lendo o stdin uma única vez.
 
 ### Copilot CLI
 
@@ -84,6 +97,8 @@ Nada a configurar.
 ## Limitações
 
 - "Janela aberta" é inferida pelo PID. Uma janela parada mostra o último valor, e uma janela nova só aparece depois da primeira atualização de status.
+- O Copilot não grava a data de reset da cota mensal: assumo a virada do mês em UTC (no Brasil, 21 h do último dia). Se a sua cota voltar em outra data, ajuste `copilotBlock` em `plugin/quota.js`.
+- Cota do Claude só é lida de sessões abertas depois do `tap` configurado; sem nenhuma sessão viva, o bichinho dorme até o `resets_at` já conhecido e acorda ali.
 - O limite do Copilot (200.000 tokens) está fixo em `plugin/sessions.js`. Ajuste se usar outro modelo.
 - A ordem das teclas segue o PID, não o nome do projeto.
 - O formato exato do GIF aceito pelo D200 (base64 puro) foi seguido da documentação da Ulanzi; se a tecla ficar parada, abra uma issue com a versão do Studio.

@@ -14,11 +14,17 @@ try {
   const dir = join(homedir(), '.claude', 'ctxmon');
   mkdirSync(dir, { recursive: true });
   const pct = input.context_window?.used_percentage;
+  // Limites da assinatura (5h / 7 dias): resets_at vem em segundos; guardamos em ms.
+  const win = (w) => (w && typeof w.used_percentage === 'number'
+    ? { pct: w.used_percentage, resetsAt: typeof w.resets_at === 'number' ? w.resets_at * 1000 : null }
+    : null);
+  const rl = input.rate_limits;
   const state = {
     sid, pid, ai,
     cwd: input.workspace?.current_dir || input.cwd || '',
     model: input.model?.display_name || '',
     pct: typeof pct === 'number' ? pct : null,
+    limits: rl ? { five: win(rl.five_hour), seven: win(rl.seven_day) } : null,
     ts: Date.now(),
   };
   const tmp = join(dir, `.${sid}.tmp`);
