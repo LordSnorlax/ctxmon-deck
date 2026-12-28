@@ -30,6 +30,8 @@ const BODY = [
   '.X..X..X..X.',
   '.X..X..X..X.',
 ];
+// Barriga cheia (>= PUFF_PCT): cabeça mais larga, sem escala (evita fresta de antialias entre os quadrados).
+const BODY_PUFF = BODY.map((row, r) => (r < 4 ? '.XXXXXXXXXX.' : row));
 const COLS = 12, CELL = 10, X0 = (SIZE - COLS * CELL) / 2, Y0 = 58;
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -38,9 +40,9 @@ const px = (c, r, fill, w = 1, h = 1) =>
 const text = (t, x, y, size, fill = '#fff', weight = 700, anchor = 'middle') =>
   `<text x="${x}" y="${y}" font-family="${FONT}" font-size="${size}" font-weight="${weight}" text-anchor="${anchor}" fill="${fill}">${esc(t)}</text>`;
 
-function body(color) {
+function body(color, puffed = false) {
   let out = '';
-  BODY.forEach((row, r) => [...row].forEach((ch, c) => { if (ch === 'X') out += px(c, r, color); }));
+  (puffed ? BODY_PUFF : BODY).forEach((row, r) => [...row].forEach((ch, c) => { if (ch === 'X') out += px(c, r, color); }));
   return out;
 }
 
@@ -69,21 +71,45 @@ const badge = (ai) => {
   return a ? `<rect x="6" y="166" width="42" height="28" rx="6" fill="${a.color}"/>${text(a.tag, 27, 187, 19)}` : '';
 };
 
-// Sessão com dado: bichinho animado + barra + % grande.
-export function sessionFrames({ name, pct, ai }) {
+// Acima disso o contexto está perto de estourar: bichinho "empanturrado" e moldura piscando.
+export const PUFF_PCT = 85;
+const AMBER = '#ffb020';
+
+// Reticências "pensando" (state=working) à esquerda da cabeça: 1, 2, 3, 2 pontos.
+const thinking = (i) => [0, 1, 2].slice(0, [1, 2, 3, 2][i % 4])
+  .map((n) => `<circle cx="${22 + n * 12}" cy="78" r="6" fill="#c4c4ce"/>`).join('');
+
+// "!" âmbar (state=waiting): a janela espera você aprovar algo.
+const alert = () => `${text('!', 30, 96, 50, AMBER, 800)}`;
+
+// Moldura piscando (liga nos 2 primeiros quadros, desliga nos 2 últimos).
+const frame = (color, i) => i % 4 < 2
+  ? `<rect x="3" y="3" width="${SIZE - 6}" height="${SIZE - 6}" rx="18" fill="none" stroke="${color}" stroke-width="6"/>` : '';
+
+// Sessão com dado: bichinho animado + barra + % grande. `state` (opcional) vem do hook:
+// working = reticências, waiting = "!" + moldura âmbar. Acima de PUFF_PCT: barriga cheia + moldura do humor.
+export function sessionFrames({ name, pct, ai, state }) {
   if (pct == null) return idleFrames({ name, note: 'novo', ai });
   const p = Math.max(0, Math.min(100, pct));
   const mood = MOODS.find((m) => p < m.max);
-  const { frames, delay } = MOTIONS[mood.motion];
+  const waiting = state === 'waiting';
+  const working = state === 'working' && !waiting;
+  const puffed = p >= PUFF_PCT;
+  const motion = MOTIONS[working ? 'float-fast' : mood.motion];
+  const frames = motion.frames;
+  const delay = waiting || puffed ? Math.min(motion.delay, 30) : motion.delay;
   const barW = Math.max(8, Math.round(172 * p / 100));
-  const svgs = frames.map(([dx, dy]) => doc([
+  const svgs = frames.map(([dx, dy], i) => doc([
     `<rect width="${SIZE}" height="${SIZE}" fill="${BG}"/>`,
     label(name),
-    `<g transform="translate(${dx} ${dy})">${body(mood.color)}${eyes(mood.eyes)}${mood.sweat ? sweat() : ''}</g>`,
+    `<g transform="translate(${dx} ${dy})">${body(mood.color, puffed)}${eyes(mood.eyes)}${mood.sweat ? sweat() : ''}</g>`,
+    working ? thinking(i) : '',
+    waiting ? alert() : '',
     `<rect x="14" y="146" width="172" height="10" rx="5" fill="${TRACK}"/>`,
     `<rect x="14" y="146" width="${barW}" height="10" rx="5" fill="${mood.color}"/>`,
     text(`${Math.round(p)}%`, SIZE / 2 + 18, 192, 46, mood.color),
     badge(ai),
+    waiting ? frame(AMBER, i) : puffed ? frame(mood.color, i) : '',
   ].join('')));
   return { svgs, delays: frames.map(() => delay) };
 }

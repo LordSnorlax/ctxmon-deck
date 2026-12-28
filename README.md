@@ -80,6 +80,22 @@ Em `~/.claude/settings.json`, faça o `statusLine` repassar o JSON ao coletor:
 
 Se você não tem statusline, use só a primeira parte e imprima o que quiser no final.
 
+**Estado da janela (opcional):** para o bichinho mostrar "pensando" (reticências) e "esperando você" (`!` + moldura âmbar), registre o `hook.mjs` nestes eventos. Sem isso, o visual continua só com a % de contexto.
+
+```json
+{
+  "hooks": {
+    "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "node /caminho/para/ctxmon-deck/tap/hook.mjs", "timeout": 5 }] }],
+    "PreToolUse":       [{ "hooks": [{ "type": "command", "command": "node /caminho/para/ctxmon-deck/tap/hook.mjs", "timeout": 5 }] }],
+    "PostToolUse":      [{ "hooks": [{ "type": "command", "command": "node /caminho/para/ctxmon-deck/tap/hook.mjs", "timeout": 5 }] }],
+    "Notification":     [{ "hooks": [{ "type": "command", "command": "node /caminho/para/ctxmon-deck/tap/hook.mjs", "timeout": 5 }] }],
+    "Stop":             [{ "hooks": [{ "type": "command", "command": "node /caminho/para/ctxmon-deck/tap/hook.mjs", "timeout": 5 }] }]
+  }
+}
+```
+
+Acima de 85% de contexto a tecla fica "empanturrada" e a moldura pisca, avisando que é hora de compactar ou limpar.
+
 ### Antigravity CLI (experimental)
 
 Em `~/.gemini/antigravity-cli/settings.json`, o comando `title` recebe o mesmo formato de JSON do Claude Code:

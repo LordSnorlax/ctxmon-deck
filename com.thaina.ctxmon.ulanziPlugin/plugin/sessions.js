@@ -5,9 +5,19 @@ import { join, basename } from 'node:path';
 const CLAUDE_DIR = join(homedir(), '.claude', 'ctxmon');
 const COPILOT_DIR = join(homedir(), '.copilot', 'session-state');
 const COPILOT_LIMIT = 200000;
+// Um "working" sem nenhum sinal novo por tanto tempo vira "idle": o Esc interrompe sem disparar o Stop.
+const WORKING_STALE_MS = 120_000;
 
 function alive(pid) {
   try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; }
+}
+
+// Estado gravado pelo hook (working | waiting | idle). Sem hook instalado, devolve null e o visual não muda.
+function hookState(sid, tapTs, now = Date.now()) {
+  let h;
+  try { h = JSON.parse(readFileSync(join(CLAUDE_DIR, 'state', `${sid}.json`), 'utf8')); } catch { return null; }
+  if (h.state === 'working' && now - Math.max(h.ts, tapTs || 0) > WORKING_STALE_MS) return 'idle';
+  return h.state;
 }
 
 // Claude Code: um arquivo por session_id gravado pelo tap do statusLine. Uma entrada por
@@ -27,7 +37,7 @@ function claudeSessions() {
       byPid.set(s.pid, s);
     }
   }
-  return [...byPid.values()].map((s) => ({ ai: s.ai || 'claude', pid: s.pid, name: basename(s.cwd || '') || '?', pct: s.pct, ts: s.ts, limits: s.limits || null }));
+  return [...byPid.values()].map((s) => ({ ai: s.ai || 'claude', pid: s.pid, name: basename(s.cwd || '') || '?', pct: s.pct, ts: s.ts, limits: s.limits || null, state: hookState(s.sid, s.ts) }));
 }
 
 export function tail(path, bytes) {

@@ -68,7 +68,7 @@ function tick(force = false) {
     const sig = !s ? 'idle'
       : mode === 'asleep' ? `zzz|${s.ai}|${s.name}|${note}`
       : mode === 'awake' ? `wake|${s.ai}|${s.name}`
-      : `${s.ai}|${s.name}|${s.pct == null ? 'n' : Math.round(s.pct)}`;
+      : `${s.ai}|${s.name}|${s.pct == null ? 'n' : Math.round(s.pct)}|${s.state || ''}`;
     if (!force && KEYS.get(ctx) === sig) return;
     KEYS.set(ctx, sig);
     const frames = !s ? idleFrames()
